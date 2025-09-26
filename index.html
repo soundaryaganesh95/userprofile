@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Profile Manager</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px;background-color: cadetblue; }
+    .form-group { margin-bottom: 10px; }
+    input { margin-right: 5px; }
+    .profiles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .profile-card {
+      border: 1px solid #995a5a;
+      padding: 10px;
+      width: 200px;
+      border-radius: 5px;
+      text-align: center;
+      position: relative;
+      background: #f9f9f9;
+      border-width: 4px;
+    }
+    .profile-card img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+    .profile-card button {
+      margin: 5px 2px;
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>User Profile Manager🪴</h2>
+
+  <!-- Form -->
+  <div class="form-group">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="url" id="avatar" placeholder="Avatar URL">
+    <button id="addBtn" style="background-color: blueviolet;color: white;font-size: x-large;">Add / Update Profile🪴</button>
+  </div>
+
+  <!-- Profiles -->
+  <div class="profiles" id="profileContainer"></div>
+
+  <script>
+    const nameInput = document.getElementById("name");
+    const emailInput = document.getElementById("email");
+    const avatarInput = document.getElementById("avatar");
+    const addBtn = document.getElementById("addBtn");
+    const profileContainer = document.getElementById("profileContainer");
+
+    let profiles = JSON.parse(localStorage.getItem("profiles")) || [];
+    let editingId = null; // currently editing profile id
+
+    // Save profiles to localStorage
+    function saveProfiles() {
+      localStorage.setItem("profiles", JSON.stringify(profiles));
+      renderProfiles();
+    }
+
+    // Add or update profile
+    addBtn.addEventListener("click", () => {
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      const avatar = avatarInput.value.trim() || "https://via.placeholder.com/80";
+
+      if (!name || !email) return;
+
+      if (editingId) {
+        profiles = profiles.map(p => p.id === editingId ? { ...p, name, email, avatar } : p);
+        editingId = null;
+      } else {
+        profiles.push({ id: Date.now(), name, email, avatar });
+      }
+
+      nameInput.value = "";
+      emailInput.value = "";
+      avatarInput.value = "";
+
+      saveProfiles();
+    });
+
+    // Edit profile
+    function editProfile(id) {
+      const profile = profiles.find(p => p.id === id);
+      nameInput.value = profile.name;
+      emailInput.value = profile.email;
+      avatarInput.value = profile.avatar;
+      editingId = id;
+
+      // Save currently editing profile to session storage
+      sessionStorage.setItem("currentProfile", JSON.stringify(profile));
+    }
+
+    // Delete profile
+    function deleteProfile(id) {
+      profiles = profiles.filter(p => p.id !== id);
+      sessionStorage.removeItem("currentProfile");
+      saveProfiles();
+    }
+
+    // Render all profiles
+    function renderProfiles() {
+      profileContainer.innerHTML = "";
+      profiles.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "profile-card";
+        card.innerHTML = `
+          <img src="${p.avatar}" alt="${p.name}">
+          <h4>${p.name}</h4>
+          <p>${p.email}</p>
+          <button onclick="editProfile(${p.id})">Edit</button>
+          <button onclick="deleteProfile(${p.id})">Delete</button>
+        `;
+        profileContainer.appendChild(card);
+      });
+    }
+
+    // Initialize
+    renderProfiles();
+
+    // Expose functions globally for inline onclick
+    window.editProfile = editProfile;
+    window.deleteProfile = deleteProfile;
+  </script>
+</body>
+</html>
